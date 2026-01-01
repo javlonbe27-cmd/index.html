@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>GiveApp Ultimate</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; margin: 0; padding: 0; }
+        :root { --red: #ff0000; --dark: #000; --gray: #1a1a1a; --info: #880e4f; }
+        body { background: var(--dark); color: black; font-family: 'Arial Black', sans-serif; overflow: hidden; }
+
+        /* Sahifalar */
+        .page {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100vh;
+            padding: 15px; display: none; flex-direction: column; align-items: center;
+            background: var(--dark); transition: 0.4s ease-in-out;
+        }
+        .active { display: flex; animation: slideIn 0.3s forwards; }
+        @keyframes slideIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+        /* UI Elementlar */
+        .pill-red { background: var(--red); border-radius: 50px; padding: 12px 25px; cursor: pointer; }
+        .back-btn { background: #333; color: white; padding: 10px 20px; border-radius: 20px; align-self: flex-start; margin-bottom: 20px; cursor: pointer; }
+        
+        /* Home Stats */
+        .top-nav { display: flex; justify-content: space-between; width: 100%; margin-bottom: 10px; }
+        .stats-row { display: flex; justify-content: space-between; width: 110%; margin-bottom: 20px; }
+        .tickets-box { background: var(--red); border-radius: 0 50px 50px 0; padding: 12px 40px; }
+        .joined-box { background: var(--red); border-radius: 50px 0 0 50px; padding: 12px 30px; cursor: pointer; }
+
+        /* Give List */
+        .give-list { width: 100%; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+        .give-item { display: flex; justify-content: space-between; align-items: center; padding: 0 25px; border-radius: 60px; height: 70px; cursor: pointer; }
+        .give-item img { height: 50px; }
+
+        /* Detallar sahifasi */
+        .card { background: white; border-radius: 30px; padding: 25px; text-align: center; width: 100%; margin-top: 10px; }
+        .join-btn { background: #0088cc; color: white; padding: 15px 35px; border-radius: 50px; border: none; font-size: 18px; margin-top: 15px; display: none; }
+        
+        /* Til sozlamasi */
+        .lang-switch { position: absolute; bottom: 80px; right: 20px; display: flex; gap: 5px; }
+        .lang-btn { background: #333; color: white; padding: 5px 10px; border-radius: 5px; font-size: 12px; cursor: pointer; }
+
+        /* Matnlar */
+        .white-txt { color: white; margin-bottom: 15px; }
+        .info-scroll { overflow-y: auto; color: white; text-align: left; width: 100%; padding: 10px; }
+
+        /* Footer */
+        .footer { margin-top: auto; padding-bottom: 20px; display: flex; gap: 10px; align-items: center; }
+        #timer { color: white; font-family: monospace; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <div id="home-page" class="page active">
+        <div class="top-nav">
+            <div id="btn-give" class="pill-red">ONLINE GIVE</div>
+            <div id="btn-invite" class="pill-red" onclick="showPage('invite-page')">INVITE</div>
+        </div>
+        <div class="stats-row">
+            <div class="tickets-box">TIKETS <span id="ticket-count">0</span></div>
+            <div id="joined-click" class="joined-box" onclick="showJoined()">JOINED</div>
+        </div>
+        <div class="give-list" id="main-list"></div>
+        
+        <div class="lang-switch">
+            <div class="lang-btn" onclick="changeLang('en')">EN</div>
+            <div class="lang-btn" onclick="changeLang('ru')">RU</div>
+        </div>
+
+        <div class="footer">
+            <div id="btn-info" class="pill-red" style="background:var(--info); color:white" onclick="showPage('info-page')">INFO</div>
+            <div id="timer">32d : 00h : 00m : 00s</div>
+        </div>
+    </div>
+
+    <div id="joined-page" class="page">
+        <div class="back-btn" onclick="showPage('home-page')">← BACK</div>
+        <h2 class="white-txt" id="joined-title">MY PARTICIPATIONS</h2>
+        <div id="joined-items-container" class="give-list"></div>
+    </div>
+
+    <div id="join-page" class="page">
+        <div class="back-btn" onclick="showPage('home-page')">← BACK</div>
+        <div class="card">
+            <h2 id="det-name"></h2>
+            <img id="det-img" src="" style="height: 100px; margin: 15px 0;">
+            <p id="det-txt">Follow the channel to join!</p>
+            <div class="pill-red" onclick="openChannel()" style="margin: 15px 0;" id="btn-follow">FOLLOW CHANNEL</div>
+            <button id="real-join-btn" class="join-btn" onclick="confirmJoin()">JOIN</button>
+        </div>
+    </div>
+
+    <div id="invite-page" class="page">
+        <div class="back-btn" onclick="showPage('home-page')">← BACK</div>
+        <div class="card" style="background: var(--gray); color: white; border: 1px solid var(--red);">
+            <h2 id="inv-title">INVITE FRIENDS</h2>
+            <p id="inv-desc" style="margin: 15px 0;">Get +10% win chance for each friend!</p>
+            <div class="pill-red" style="color:black" onclick="share()" id="btn-share">SHARE LINK</div>
+        </div>
+    </div>
+
+    <div id="info-page" class="page">
+        <div class="back-btn" onclick="showPage('home-page')">← BACK</div>
+        <div class="info-scroll" id="info-content">
+            </div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+
+        let tickets = 0;
+        let currentGive = null;
+        let currentLang = 'en';
+        const joinedGives = [];
+
+        const gives = [
+            { id: 1, name: 'IPHONE 17', color: '#f38d21', img: 'https://img.icons8.com/color/100/iphone-14-pro.png', channel: '@rxufc' },
+            { id: 2, name: 'PLUSH PEPE', color: '#f7e61c', img: 'https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Animals/Frog.png', channel: '@nftric' },
+            { id: 3, name: 'DUROV CAPS 3X', color: '#1565c0', img: 'https://img.icons8.com/color/100/baseball-cap.png', channel: '@ofufc' },
+            { id: 4, name: '640 TON', color: '#9e9e9e', img: 'https://cryptologos.cc/logos/toncoin-ton-logo.png', channel: 'nftnul' },
+            { id: 5, name: '500 NFT GIFT', color: '#a033b3', img: 'https://img.icons8.com/fluency/100/gift.png', channel: 'https://t.me/giveapps' },
+            { id: 6, name: '700 DESK KALENDAR', color: '#1b5e20', img: 'https://img.icons8.com/fluency/100/calendar.png', channel: 'https://t.me/+N1m-owRnL1g3Y2U6' }
+        ];
+
+        const translations = {
+            en: {
+                invite: "INVITE", info: "INFO", back: "← BACK", follow: "FOLLOW CHANNEL",
+                inv_title: "INVITE FRIENDS", inv_desc: "Each friend gives +10% chance!",
+                share: "SHARE LINK", joined_title: "MY GIVEAWAYS", no_joined: "No giveaways joined yet",
+                det_txt: "Subscribe to the channel and the JOIN button will appear!",
+                info_text: "<h2>RULES</h2><p>1. Every join = 1 ticket.</p><p>2. Winners picked randomly after 32 days.</p><p>3. <b>JOINED:</b> Shows your active giveaways.</p><p>4. <b>TICKETS:</b> Your total entries.</p>"
+            },
+            ru: {
+                invite: "ПРИГЛАСИТЬ", info: "ИНФО", back: "← НАЗАД", follow: "ПОДПИСАТЬСЯ",
+                inv_title: "ПРИГЛАСИ ДРУЗЕЙ", inv_desc: "Каждый друг дает +10% к шансу!",
+                share: "ПОДЕЛИТЬСЯ", joined_title: "МОИ УЧАСТИЯ", no_joined: "Вы еще не участвуете",
+                det_txt: "Подпишитесь на канал, и кнопка JOIN появится!",
+                info_text: "<h2>ПРАВИЛА</h2><p>1. Каждое участие = 1 билет.</p><p>2. Победители через 32 дня случайно.</p><p>3. <b>JOINED:</b> Ваши активные розыгрыши.</p><p>4. <b>TICKETS:</b> Ваши общие билеты.</p>"
+            }
+        };
+
+        function initHome() {
+            const list = document.getElementById('main-list');
+            list.innerHTML = '';
+            gives.forEach(g => {
+                const div = document.createElement('div');
+                div.className = 'give-item';
+                div.style.background = g.color;
+                div.innerHTML = `<span>${g.name}</span><img src="${g.img}">`;
+                div.onclick = () => { currentGive = g; openDetail(); };
+                list.appendChild(div);
+            });
+            updateTexts();
+        }
+
+        function changeLang(lang) {
+            currentLang = lang;
+            updateTexts();
+        }
+
+        function updateTexts() {
+            const t = translations[currentLang];
+            document.getElementById('btn-invite').innerText = t.invite;
+            document.getElementById('btn-info').innerText = t.info;
+            document.getElementById('inv-title').innerText = t.inv_title;
+            document.getElementById('inv-desc').innerText = t.inv_desc;
+            document.getElementById('btn-share').innerText = t.share;
+            document.getElementById('joined-title').innerText = t.joined_title;
+            document.getElementById('info-content').innerHTML = t.info_text;
+            document.querySelectorAll('.back-btn').forEach(b => b.innerText = t.back);
+        }
+
+        function showPage(id) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function openDetail() {
+            document.getElementById('det-name').innerText = currentGive.name;
+            document.getElementById('det-img').src = currentGive.img;
+            document.getElementById('det-txt').innerText = translations[currentLang].det_txt;
+            document.getElementById('btn-follow').innerText = translations[currentLang].follow;
+            document.getElementById('real-join-btn').style.display = 'none';
+            showPage('join-page');
+        }
+
+        function openChannel() {
+            let url = currentGive.channel.includes('http') ? currentGive.channel : "https://t.me/" + currentGive.channel.replace('@','');
+            window.open(url, '_blank');
+            setTimeout(() => { document.getElementById('real-join-btn').style.display = 'block'; }, 2000);
+        }
+
+        function confirmJoin() {
+            if (!joinedGives.find(x => x.id === currentGive.id)) {
+                joinedGives.push(currentGive);
+                tickets++;
+                document.getElementById('ticket-count').innerText = tickets;
+                tg.showAlert("Success / Успешно!");
+            }
+            showPage('home-page');
+        }
+
+        function showJoined() {
+            const cont = document.getElementById('joined-items-container');
+            cont.innerHTML = '';
+            if (joinedGives.length === 0) {
+                cont.innerHTML = `<p style="color:white; text-align:center;">${translations[currentLang].no_joined}</p>`;
+            } else {
+                joinedGives.forEach(g => {
+                    const div = document.createElement('div');
+                    div.className = 'give-item';
+                    div.style.background = g.color;
+                    div.innerHTML = `<span>${g.name}</span><img src="${g.img}">`;
+                    cont.appendChild(div);
+                });
+            }
+            showPage('joined-page');
+        }
+
+        function share() {
+            window.open(`https://t.me/share/url?url=https://t.me/giveappbot&text=Join and Win!`, '_blank');
+        }
+
+        // Timer
+        setInterval(() => {
+            const now = new Date();
+            const end = new Date(2026, 1, 1); // 32 kunlik mantiq
+            const diff = end - now;
+            const d = Math.floor(diff / 86400000);
+            const h = Math.floor((diff % 86400000) / 3600000);
+            const m = Math.floor((diff % 3600000) / 60000);
+            const s = Math.floor((diff % 60000) / 1000);
+            document.getElementById('timer').innerText = `${d}d : ${h}h : ${m}m : ${s}s`;
+        }, 1000);
+
+        initHome();
+    </script>
+</body>
+</html>
